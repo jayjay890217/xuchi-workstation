@@ -650,7 +650,7 @@ function renderToday() {
   validTx().forEach(x => { by[x.category] = (by[x.category] || 0) + x.amount; });
   $('catSum').textContent = Object.keys(by).map(k => k + ' ' + money(by[k])).join('　·　');
   const list = S.txs.slice().reverse();
-  $('txList').innerHTML = list.length ? list.map(txRow).join('') : '<div class="empty">還沒有紀錄</div>';
+  $('txList').innerHTML = list.length ? list.map(x => txRow(x, false)).join('') : '<div class="empty">還沒有紀錄</div>';
 }
 function txRow(x, readonly) {
   const isIn = x.type === '收入', isVoid = x.status === '作廢';
