@@ -127,9 +127,14 @@
   .kick { background: #fff; color: var(--brand); border: 0; border-radius: 10px; padding: 10px 16px;
     font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .kick:disabled { opacity: .6; }
-  #staffSel.need { outline: 3px solid #fbbf24; outline-offset: 1px; }
-  #staffSel.flash { animation: flash .4s 3; }
-  @keyframes flash { 50% { outline-color: #ef4444; transform: scale(1.08); } }
+  .card.flash { animation: flash .4s 3; }
+  @keyframes flash { 50% { box-shadow: 0 0 0 3px #ef4444; } }
+  .seg.sub button { padding: 12px; font-size: 17px; }
+  .seg.sub button.on { border-color: var(--brand); background: var(--brand-bg); color: var(--brand); }
+  .op .badge.k-only { background: var(--brand-bg); color: var(--brand); }
+  .op .badge.k-close { background: var(--ink); color: #fff; }
+  .day { font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 4px; }
+  .day:first-child { margin-top: 0; }
   /* 金額數字鍵（不跳手機鍵盤） */
   .amount[readonly] { background: #fff; caret-color: transparent; cursor: default; }
   .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
@@ -154,7 +159,6 @@
 <div class="top">
 <header>
   <h1>旭馳錢箱</h1>
-  <select id="staffSel" onchange="saveStaff()"></select>
   <span class="drawer" id="drawerSt" onclick="drawerClick()"><i></i>錢箱：確認中</span>
   <button class="kick" id="btnKick" onclick="kickDrawer()">🔓 一鍵開錢箱</button>
   <div class="cash-now"><small>錢箱應有現金</small><b id="hdrCash">$0</b></div>
@@ -202,6 +206,10 @@
       <p class="label">備註 <span id="noteReq"></span></p>
       <div class="row chips" id="chipBox" style="margin-bottom:8px"></div>
       <input type="text" id="note" placeholder="例如：王先生 JET SL 訂車">
+    </div>
+    <div class="card" id="staffCard">
+      <p class="label">經手人 <span class="req">（必選）</span></p>
+      <div class="row cats" id="staffBox"></div>
     </div>
     <button class="primary" id="btnSave" onclick="saveTx()">開啟錢箱</button>
   </section>
@@ -261,6 +269,10 @@
 
   <!-- 歷史 -->
   <section id="hist">
+    <div class="seg sub" style="margin-bottom:12px">
+      <button id="hBtnClose" class="on" onclick="histTab('close')">關帳紀錄</button>
+      <button id="hBtnOps" onclick="histTab('ops')">操作紀錄</button>
+    </div>
     <div id="histList"><div class="empty">載入中…</div></div>
   </section>
 </main>
@@ -282,7 +294,7 @@ const Mock = (function () {
     '支出': { '貨款': { note: false, order: false }, '雜支': { note: true, order: false } }
   };
   const DENOMS = [2000, 1000, 500, 200, 100, 50, 10, 5, 1];
-  let seq = 1, txs = [], closings = [], opens = {};
+  let seq = 1, txs = [], closings = [], opens = {}, onlyOpens = [];
   // 示範：模擬店腦約 2 秒後收到並開箱
   function reqOpen() {
     const id = 'O' + Date.now();
@@ -336,12 +348,28 @@ const Mock = (function () {
     checkOpen: (pin, id) => ({ status: id ? (opens[id] || '') : '', online: true }),
     openDrawerOnly(pin, staff) {
       if (!String(staff || '').trim()) throw new Error('請選擇經手人');
+      const n = now();
+      onlyOpens.push({ time: n.date + ' ' + n.time, staff });
       return { openId: reqOpen(), online: true };
     },
     voidTransaction(pin, id, reason, staff) {
       const t = txs.find(x => x.id === id);
-      t.status = '作廢'; t.voidReason = reason; t.voidBy = staff;
+      const n = now();
+      t.status = '作廢'; t.voidReason = reason; t.voidBy = staff; t.voidTime = n.date + ' ' + n.time;
       return state();
+    },
+    getOpLog() {
+      const ev = [];
+      onlyOpens.forEach(o => ev.push({ time: o.time, kind: '一鍵開錢箱', type: '', category: '', amount: 0, detail: '錢箱：已開啟', staff: o.staff }));
+      txs.forEach(t => {
+        ev.push({ time: t.time, kind: '結帳', type: t.type, category: t.category, amount: t.amount,
+          detail: [t.orderNo && '工單 ' + t.orderNo, t.note].filter(Boolean).join('・'), staff: t.staff });
+        if (t.status === '作廢') ev.push({ time: t.voidTime, kind: '作廢', type: t.type, category: t.category,
+          amount: t.amount, detail: '原因：' + t.voidReason, staff: t.voidBy });
+      });
+      closings.forEach(c => ev.push({ time: c.time, kind: '關帳', type: '', category: '', amount: c.counted,
+        detail: '差額 ' + (c.diff || '無') + '・留存 ' + c.keep, staff: c.staff }));
+      return ev.sort((a, b) => b.time.localeCompare(a.time));
     },
     closeDay(pin, d) {
       const last = closings[closings.length - 1];
@@ -492,22 +520,24 @@ function refreshDrawer() {
 setInterval(refreshDrawer, 20000);
 document.addEventListener('visibilitychange', refreshDrawer);
 
-/* 經手人：每次開錢箱後就清空，下一筆要重選（避免一直記在同一個人身上） */
-function renderStaff() {
-  const cur = $('staffSel').value;
-  $('staffSel').innerHTML = '<option value="">經手人</option>' +
-    S.staff.map(s => `<option ${s === cur ? 'selected' : ''}>${esc(s)}</option>`).join('');
-  markStaff();
+/* 經手人：每個操作的最後一步才選，做完就清空（避免一直記在同一個人身上）
+ * picked[key]：tx＝結帳、void＝作廢、close＝關帳 */
+const picked = {};
+function staffChips(key) {
+  return S.staff.map(s => `<button class="${picked[key] === s ? 'on' : ''}" data-s="${esc(s)}"
+    onclick="pickStaff('${key}', this)">${esc(s)}</button>`).join('');
 }
-function saveStaff() { markStaff(); }
-function staff() { return $('staffSel').value; }
-function markStaff() { $('staffSel').classList.toggle('need', !staff()); }
-function resetStaff() { $('staffSel').value = ''; markStaff(); }
-function needStaff() {
-  toast('請先選擇經手人', true);
-  const s = $('staffSel');
-  s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash');
-  try { s.showPicker(); } catch (e) { s.focus(); }
+function pickStaff(key, el) {
+  picked[key] = el.dataset.s;
+  el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
+}
+function who(key) { return picked[key] || ''; }
+function renderStaff() { $('staffBox').innerHTML = staffChips('tx'); }
+function needStaff(cardId) {
+  toast('請選擇經手人', true);
+  const c = $(cardId); if (!c) return;
+  c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
 }
 
 function validTx() { return S.txs.filter(t => t.status === '正常'); }
@@ -561,21 +591,21 @@ function kp(k) {
 }
 
 function saveTx() {
-  if (!staff()) return needStaff();
   if (!cat) return toast('請選擇類別', true);
   const amount = Number($('amount').value);
   if (!(amount > 0)) return toast('請輸入金額', true);
   const note = $('note').value.trim();
   if (S.cats[type][cat].note && !note) return toast(cat + ' 需要填寫備註', true);
+  if (!who('tx')) return needStaff('staffCard');
   const btn = $('btnSave'); btn.disabled = true; btn.textContent = '開啟中…';
   const label = type + ' ' + cat + ' ' + money(amount);
-  const d = { type, category: cat, amount, note, orderNo: $('orderNo').value.trim(), staff: staff() };
+  const d = { type, category: cat, amount, note, orderNo: $('orderNo').value.trim(), staff: who('tx') };
   // 手機版：先用 USB 開錢箱（不到 0.1 秒），成功就跟雲端說「手機已開」；USB 失敗就照舊叫店腦開
   (USB_MODE ? usbKick() : Promise.resolve(false))
     .then(local => { d.local = local; return api('addTransaction', pin, d).then(st => [st, local]); })
     .then(([st, local]) => {
       $('amount').value = ''; $('note').value = ''; $('orderNo').value = '';
-      cat = ''; resetStaff(); setState(st);
+      cat = ''; delete picked.tx; setState(st);
       if (local) toast('✓ 已記錄 ' + label + '，錢箱已開啟');
       else if (st.openId) { toast('已記錄 ' + label + (USB_MODE ? '，USB 沒開成，改叫店腦開…' : '，錢箱開啟中…')); waitOpen(st.openId, label); }
       else toast('已記錄：' + label);
@@ -585,15 +615,21 @@ function saveTx() {
 }
 
 /** 一鍵開錢箱：不記帳，只留開箱紀錄 */
+/** 先跳出「誰要開錢箱？」，點名字就直接開（最後一步＝選經手人） */
 function kickDrawer() {
   if (!S) return;
-  if (!staff()) return needStaff();
+  modal(`<h3>誰要開錢箱？</h3>
+    <p class="label">只開錢箱，不記帳。點名字就會開。</p>
+    <div class="row cats">${S.staff.map(s => `<button data-s="${esc(s)}" onclick="doKick(this.dataset.s)">${esc(s)}</button>`).join('')}</div>
+    <div class="row"><button class="ghost" onclick="closeModal()">取消</button></div>`);
+}
+function doKick(name) {
+  closeModal();
   const btn = $('btnKick'); btn.disabled = true; btn.textContent = '開啟中…';
   (USB_MODE ? usbKick() : Promise.resolve(false))
-    .then(local => api('openDrawerOnly', pin, staff(), local).then(r => [r, local]))
+    .then(local => api('openDrawerOnly', pin, name, local).then(r => [r, local]))
     .then(([r, local]) => {
-      resetStaff();
-      if (local) return toast('✓ 錢箱已開啟（只開箱）');
+      if (local) return toast('✓ 錢箱已開啟（只開箱・' + name + '）');
       renderDrawer(r.online); toast('錢箱開啟中…'); waitOpen(r.openId, '只開箱');
     })
     .catch(fail)
@@ -640,10 +676,15 @@ function txRow(x, readonly) {
 
 function askVoid(id) {
   const x = S.txs.find(t => t.id === id);
+  delete picked.void;
   modal(`<h3>作廢這筆紀錄？</h3>
     <p>${esc(x.type)}・${esc(x.category)}・${money(x.amount)}</p>
     <p class="label">作廢原因 <span class="req">（必填）</span></p>
     <input type="text" id="voidReason" placeholder="例如：金額打錯，已重新記錄">
+    <div class="card" id="voidStaffCard" style="margin:12px 0 0;padding:12px">
+      <p class="label">誰作廢的？ <span class="req">（必選）</span></p>
+      <div class="row cats">${staffChips('void')}</div>
+    </div>
     <div class="row"><button class="ghost" onclick="closeModal()">取消</button>
     <button class="primary" style="background:var(--out)" onclick="doVoid('${id}')">作廢</button></div>`);
   setTimeout(() => $('voidReason').focus(), 50);
@@ -651,8 +692,9 @@ function askVoid(id) {
 function doVoid(id) {
   const reason = $('voidReason').value.trim();
   if (!reason) return toast('請填寫作廢原因', true);
-  if (!staff()) return toast('請先選擇經手人', true);
-  api('voidTransaction', pin, id, reason, staff()).then(st => { closeModal(); toast('已作廢'); setState(st); }).catch(fail);
+  if (!who('void')) return needStaff('voidStaffCard');
+  api('voidTransaction', pin, id, reason, who('void'))
+    .then(st => { closeModal(); toast('已作廢（' + who('void') + '）'); delete picked.void; setState(st); }).catch(fail);
 }
 
 /* ================= 關帳 ================= */
@@ -748,7 +790,7 @@ function calcClose() {
 }
 
 function askClose() {
-  if (!staff()) return toast('請先在右上角選擇經手人', true);
+  delete picked.close;
   const t = totals(), c = totalOf(counts), diff = c - t.expected;
   const keep = totalOf(keepCounts), takeOut = c - keep, note = $('cNote').value.trim();
   if (c === 0) return toast('請先點鈔，輸入各面額的數量', true);
@@ -762,13 +804,19 @@ function askClose() {
     <div class="line big"><span>${takeOut >= 0 ? '取出金額' : '需要補入'}</span><span>${money(Math.abs(takeOut))}</span></div>
     ${adds.length ? `<p class="label">需要從外面補入：${adds.map(v => v + '元 ' + (keepCounts[v] - (counts[v] || 0)) + unit(v)).join('、')}</p>` : ''}
     <p class="label">關帳後，今天的紀錄就不能再作廢或修改。</p>
+    <div class="card" id="closeStaffCard" style="margin:12px 0 0;padding:12px">
+      <p class="label">誰關帳的？ <span class="req">（必選）</span></p>
+      <div class="row cats">${staffChips('close')}</div>
+    </div>
     <div class="row"><button class="ghost" onclick="closeModal()">再檢查一下</button>
     <button class="primary" id="btnDoClose" onclick="doClose()">確認關帳</button></div>`);
 }
 function doClose() {
+  if (!who('close')) return needStaff('closeStaffCard');
   const b = $('btnDoClose'); b.disabled = true; b.textContent = '處理中…';
-  api('closeDay', pin, { counts, keepCounts, openingCounts: openCounts, note: $('cNote').value.trim(), staff: staff() })
+  api('closeDay', pin, { counts, keepCounts, openingCounts: openCounts, note: $('cNote').value.trim(), staff: who('close') })
     .then(r => {
+      delete picked.close;
       counts = {}; openCounts = {}; keepTouched = false; $('cNote').value = '';
       setState(r.state);
       const c = r.closing;
@@ -797,9 +845,41 @@ function denomTable(c) {
         <td>${kc ? ((t => t === 0 ? '—' : t > 0 ? t : '<span class="neg">補 ' + (-t) + '</span>')(n - (kc[v] || 0))) : '—'}</td></tr>`;
     }).join('') + '</table>';
 }
+let histMode = 'close';
+function histTab(m) {
+  histMode = m;
+  $('hBtnClose').classList.toggle('on', m === 'close');
+  $('hBtnOps').classList.toggle('on', m === 'ops');
+  loadHistory();
+}
+/** 操作紀錄：誰在什麼時候結帳／作廢／開錢箱／關帳，依日期分組 */
+function loadOps() {
+  $('histList').innerHTML = '<div class="empty">載入中…</div>';
+  api('getOpLog', pin, 150).then(list => {
+    if (histMode !== 'ops') return;
+    if (!list.length) return $('histList').innerHTML = '<div class="empty">還沒有操作紀錄</div>';
+    let html = '', day = '';
+    list.forEach(e => {
+      const d = (e.time || '').split(' ')[0];
+      if (d !== day) { html += (day ? '</div>' : '') + `<p class="day">${esc(d)}</p><div class="card">`; day = d; }
+      const hhmm = ((e.time || '').split(' ')[1] || '').slice(0, 5);
+      const isIn = e.type === '收入';
+      const cls = e.kind === '作廢' ? 'void' : e.kind === '一鍵開錢箱' ? 'k-only' : e.kind === '關帳' ? 'k-close' : isIn ? 'in' : 'out';
+      const what = e.kind === '結帳' || e.kind === '作廢' ? esc(e.type + ' ' + e.category) : e.kind === '關帳' ? '實點 ' + money(e.amount) : '';
+      const amt = e.kind === '結帳' ? `<div class="amt ${isIn ? 'pos' : 'neg'}">${isIn ? '+' : '−'}${money(e.amount)}</div>`
+        : e.kind === '作廢' ? `<div class="amt" style="text-decoration:line-through;opacity:.6">${money(e.amount)}</div>` : '';
+      html += `<div class="tx op"><div class="t">${hhmm}</div>
+        <div class="mid"><span class="badge ${cls}">${esc(e.kind)}</span><b>${what}</b>
+          <small>👤 ${esc(e.staff || '—')}${e.detail ? '・' + esc(e.detail) : ''}</small></div>${amt}</div>`;
+    });
+    $('histList').innerHTML = html + '</div>';
+  }).catch(fail);
+}
 function loadHistory() {
+  if (histMode === 'ops') return loadOps();
   $('histList').innerHTML = '<div class="empty">載入中…</div>';
   api('getHistory', pin, 30).then(list => {
+    if (histMode !== 'close') return;
     $('histList').innerHTML = list.length ? list.map(c => `
       <div class="card hist" id="h_${c.id}" onclick="toggleHist('${c.id}')">
         <div class="line"><b>${esc(c.time)}</b><span class="label">${esc(c.staff)}・${c.txCount} 筆</span></div>
