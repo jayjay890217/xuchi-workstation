@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta name="robots" content="noindex">
+<script>window.XC_API = "https://script.google.com/macros/s/AKfycbwIQu1W1iZrI3WxgGTHeg2l07VRaTd-anhWCVMYSl3o_zdrTsKPClXKSvRcfqtSY6Z5/exec";</script>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>旭馳錢箱</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1d2433; --muted: #6b7385; --line: #e3e6ec;
+    --in: #1f8a5b; --in-bg: #e5f5ed; --out: #c8432f; --out-bg: #fbeae7;
+    --brand: #1d4e89; --brand-bg: #e6eef8; --warn: #b26a00; --warn-bg: #fff4e0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 17px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .top { position: sticky; top: 0; z-index: 5; }
+  header { background: var(--brand); color: #fff;
+    padding: 12px 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  .cash-now { margin-left: auto; text-align: right; line-height: 1.2; }
+  .cash-now small { display: block; opacity: .8; font-size: 13px; }
+  .cash-now b { font-size: 24px; }
+  header select { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.4);
+    border-radius: 8px; padding: 8px 10px; }
+  header select option { color: var(--ink); }
+  .demo { background: var(--warn-bg); color: var(--warn); text-align: center; padding: 6px; font-size: 14px; }
+  nav { display: flex; background: var(--card); border-bottom: 1px solid var(--line); }
+  nav button { flex: 1; padding: 14px 6px; border: 0; background: none; border-bottom: 3px solid transparent;
+    font-size: 17px; color: var(--muted); cursor: pointer; }
+  nav button.on { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+  main { max-width: 820px; margin: 0 auto; padding: 16px; }
+  section { display: none; }
+  section.on { display: block; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
+    border: 1px solid var(--line); }
+  .label { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+  .req { color: var(--out); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .seg { display: flex; gap: 10px; }
+  .seg button { flex: 1; padding: 16px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--card); font-size: 20px; font-weight: 600; cursor: pointer; }
+  .seg button.in.on { background: var(--in); border-color: var(--in); color: #fff; }
+  .seg button.out.on { background: var(--out); border-color: var(--out); color: #fff; }
+  .cats button, .chips button { padding: 12px 20px; border-radius: 10px; border: 2px solid var(--line);
+    background: var(--card); cursor: pointer; font-size: 18px; }
+  .cats button.on { border-color: var(--brand); background: var(--brand-bg); color: var(--brand); font-weight: 600; }
+  .chips button { padding: 8px 14px; font-size: 15px; border-width: 1px; }
+  input[type=text], input[type=number], input[type=password], textarea {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  input:focus, textarea:focus { outline: 2px solid var(--brand); border-color: transparent; }
+  .amount { font-size: 32px; font-weight: 600; text-align: right; }
+  .primary { width: 100%; padding: 18px; border: 0; border-radius: 12px; background: var(--brand);
+    color: #fff; font-size: 20px; font-weight: 600; cursor: pointer; }
+  .primary:disabled { opacity: .5; }
+  .ghost { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .sum3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sum3 div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .sum3 small { display: block; font-size: 13px; color: var(--muted); }
+  .sum3 b { font-size: 20px; }
+  .pos { color: var(--in); } .neg { color: var(--out); }
+  .tx { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .tx:last-child { border-bottom: 0; }
+  .tx .t { font-size: 14px; color: var(--muted); width: 46px; flex: none; }
+  .tx .mid { flex: 1; min-width: 0; }
+  .tx .mid small { display: block; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .tx .amt { font-weight: 600; font-size: 19px; white-space: nowrap; }
+  .tx.void { opacity: .5; }
+  .tx.void .amt, .tx.void .mid b { text-decoration: line-through; }
+  .badge { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .badge.in { background: var(--in-bg); color: var(--in); }
+  .badge.out { background: var(--out-bg); color: var(--out); }
+  .badge.void { background: var(--line); color: var(--muted); }
+  table.cnt { width: 100%; border-collapse: collapse; }
+  table.cnt td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  table.cnt td:first-child { font-weight: 600; width: 84px; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; font-size: 22px; cursor: pointer; }
+  .stepper input { width: 70px; text-align: center; font-size: 20px; padding: 8px; }
+  .line { display: flex; justify-content: space-between; padding: 6px 0; }
+  .line.big { font-size: 20px; font-weight: 600; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+  .diff { padding: 12px; border-radius: 10px; text-align: center; font-weight: 600; font-size: 18px; margin-top: 10px; }
+  .diff.ok { background: var(--in-bg); color: var(--in); }
+  .diff.bad { background: var(--out-bg); color: var(--out); }
+  table.cnt th { font-size: 13px; color: var(--muted); font-weight: 500; text-align: right; padding: 4px; }
+  table.cnt th:first-child, table.cnt th.c { text-align: left; }
+  table.cnt td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.cnt td.muted { color: var(--muted); }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .step-title { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+  table.mini th, table.mini td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  table.mini th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  table.mini th:first-child, table.mini td:first-child { text-align: left; }
+  .hist { cursor: pointer; }
+  .hist .detail { display: none; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .hist.open .detail { display: block; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center;
+    justify-content: center; z-index: 20; padding: 16px; }
+  .modal.on { display: flex; }
+  .modal .box { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 440px; }
+  .modal h3 { margin: 0 0 12px; }
+  .modal .row { margin-top: 16px; }
+  .modal .row button { flex: 1; padding: 14px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink);
+    color: #fff; padding: 12px 20px; border-radius: 10px; display: none; z-index: 30; max-width: 90%; }
+  #toast.err { background: var(--out); }
+  #pinScreen { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center;
+    justify-content: center; z-index: 40; }
+  #pinScreen .box { background: #fff; padding: 24px; border-radius: 16px; width: 300px; text-align: center; }
+  .spacer { height: 12px; }
+  .drawer { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.15);
+    white-space: nowrap; }
+  .drawer i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px;
+    background: #9aa3b5; vertical-align: 1px; }
+  .drawer.on i { background: #4ade80; }
+  .drawer.off i { background: #f87171; }
+  .kick { background: #fff; color: var(--brand); border: 0; border-radius: 10px; padding: 10px 16px;
+    font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .kick:disabled { opacity: .6; }
+</style>
+</head>
+<body>
+
+<div id="pinScreen"><div class="box">
+  <h2 style="margin-top:0">旭馳錢箱</h2>
+  <p class="label">請輸入 PIN 碼</p>
+  <input type="password" id="pinInput" inputmode="numeric" style="text-align:center;font-size:24px">
+  <div class="spacer"></div>
+  <button class="primary" onclick="submitPin()">進入</button>
+</div></div>
+
+<div class="top">
+<header>
+  <h1>旭馳錢箱</h1>
+  <select id="staffSel" onchange="saveStaff()"></select>
+  <span class="drawer" id="drawerSt" onclick="drawerClick()"><i></i>錢箱：確認中</span>
+  <button class="kick" id="btnKick" onclick="kickDrawer()">🔓 一鍵開錢箱</button>
+  <div class="cash-now"><small>錢箱應有現金</small><b id="hdrCash">$0</b></div>
+</header>
+<div class="demo" id="demoBar" style="display:none">示範模式：資料只存在這個畫面，重新整理就會消失</div>
+<nav>
+  <button data-tab="entry" class="on" onclick="tab('entry')">結帳</button>
+  <button data-tab="today" onclick="tab('today')">今日明細 <span id="todayCnt"></span></button>
+  <button data-tab="close" onclick="tab('close')">關帳</button>
+  <button data-tab="hist" onclick="tab('hist')">歷史</button>
+</nav>
+</div>
+
+<main>
+  <!-- 結帳 -->
+  <section id="entry" class="on">
+    <div class="card">
+      <div class="seg">
+        <button class="in on" id="btnIn" onclick="setType('收入')">＋ 收入</button>
+        <button class="out" id="btnOut" onclick="setType('支出')">－ 支出</button>
+      </div>
+    </div>
+    <div class="card">
+      <p class="label">類別</p>
+      <div class="row cats" id="catBox"></div>
+    </div>
+    <div class="card">
+      <p class="label">金額</p>
+      <input type="number" id="amount" class="amount" inputmode="numeric" min="1" placeholder="0">
+      <div id="orderWrap" style="display:none">
+        <div class="spacer"></div>
+        <p class="label">工單號（選填）</p>
+        <input type="text" id="orderNo" placeholder="例如 W20261128-01">
+      </div>
+      <div class="spacer"></div>
+      <p class="label">備註 <span id="noteReq"></span></p>
+      <div class="row chips" id="chipBox" style="margin-bottom:8px"></div>
+      <input type="text" id="note" placeholder="例如：王先生 JET SL 訂車">
+    </div>
+    <button class="primary" id="btnSave" onclick="saveTx()">開啟錢箱</button>
+  </section>
+
+  <!-- 今日明細 -->
+  <section id="today">
+    <div class="card">
+      <div class="sum3">
+        <div><small>開帳</small><b id="tOpen">$0</b></div>
+        <div><small>收入</small><b class="pos" id="tIn">$0</b></div>
+        <div><small>支出</small><b class="neg" id="tOut">$0</b></div>
+      </div>
+      <p class="label" id="catSum" style="margin:12px 0 0"></p>
+    </div>
+    <div class="card" id="txList"></div>
+  </section>
+
+  <!-- 關帳 -->
+  <section id="close">
+    <div class="card">
+      <div class="line"><span>開帳金額 <small class="label" id="openHint"></small></span><b id="cOpenTxt"></b></div>
+      <div class="line"><span>＋ 收入</span><b class="pos" id="cIn"></b></div>
+      <div class="line"><span>－ 支出</span><b class="neg" id="cOut"></b></div>
+      <div class="line big"><span>應有金額</span><span id="cExp"></span></div>
+    </div>
+
+    <div class="card" id="openCard" style="display:none">
+      <p class="step-title">第一次使用：目前錢箱裡有哪些錢？</p>
+      <p class="label">輸入今天開始營業時，錢箱裡各面額的數量（之後每天會自動帶入前一天留存的零用金）</p>
+      <table class="cnt" id="openTable"></table>
+      <div class="line big"><span>開帳合計</span><span id="oTotal"></span></div>
+    </div>
+
+    <div class="card">
+      <p class="step-title">第一步：點鈔</p>
+      <p class="label">輸入現在錢箱裡每種面額的數量，「增減」是跟開帳時比較</p>
+      <table class="cnt" id="cntTable"></table>
+      <div class="line big"><span>實點合計</span><span id="cCounted"></span></div>
+      <div class="diff ok" id="cDiff">剛好</div>
+    </div>
+
+    <div class="card">
+      <p class="step-title">第二步：備妥明天的零用金</p>
+      <p class="label">輸入整理後要留在錢箱的各面額數量，系統會算出每種面額要取出（或補入）多少</p>
+      <div class="tools" id="keepTools"></div>
+      <table class="cnt" id="keepTable"></table>
+      <div class="line"><span>留存零用金</span><b id="cKeepTotal"></b></div>
+      <div class="line big"><span id="cTakeLabel">取出金額</span><span id="cTake"></span></div>
+    </div>
+
+    <div class="card">
+      <p class="label">備註 <span id="cNoteReq"></span></p>
+      <input type="text" id="cNote" placeholder="有差額時請說明原因">
+    </div>
+    <button class="primary" onclick="askClose()">確認關帳</button>
+  </section>
+
+  <!-- 歷史 -->
+  <section id="hist">
+    <div id="histList"><div class="empty">載入中…</div></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ================= 示範模式（沒有連到 Apps Script 時使用） ================= */
+// 手機版（放在 desk.xuchi-moto.com/cashbox/）會先設好 window.XC_API＝Apps Script 網址，用 fetch 呼叫
+const REMOTE = window.XC_API || '';
+const DEMO = !REMOTE && !(window.google && google.script && google.script.run);
+// 手機版＋瀏覽器支援 USB（Android Chrome）→ 手機直接用 USB 叫收據機開錢箱，不經過店腦
+const USB_MODE = !!REMOTE && !!navigator.usb;
+const Mock = (function () {
+  const CATS = {
+    '收入': { '工單': { note: false, order: true }, '車款': { note: false, order: false },
+              '定金': { note: true, order: false }, '其他': { note: true, order: false } },
+    '支出': { '貨款': { note: false, order: false }, '雜支': { note: true, order: false } }
+  };
+  const DENOMS = [2000, 1000, 500, 200, 100, 50, 10, 5, 1];
+  let seq = 1, txs = [], closings = [], opens = {};
+  // 示範：模擬店腦約 2 秒後收到並開箱
+  function reqOpen() {
+    const id = 'O' + Date.now();
+    opens[id] = '等待';
+    setTimeout(() => { opens[id] = '已開啟'; }, 2000);
+    return id;
+  }
+  const pad = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date();
+    return { date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+             time: pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) }; };
+  function add(type, category, amount, note, staff, orderNo, hhmm) {
+    const n = now();
+    txs.push({ id: 'T' + (seq++), time: n.date + ' ' + (hhmm || n.time), date: n.date, type, category,
+      amount, orderNo: orderNo || '', note: note || '', staff, status: '正常', voidReason: '', closeId: '' });
+  }
+  const Z = () => ({ 2000: 0, 1000: 0, 500: 0, 200: 0, 100: 0, 50: 0, 10: 0, 5: 0, 1: 0 });
+  const tot = c => c ? DENOMS.reduce((a, v) => a + v * (c[v] || 0), 0) : 0;
+  const PRESET = Object.assign(Z(), { 500: 2, 100: 15, 50: 6, 10: 30, 5: 10, 1: 20 });
+  closings.push({ id: 'C-demo', time: '昨天 20:05:00', date: '昨天', staff: '老闆', opening: 3000,
+    income: 12850, expense: 2350, expected: 13500, counted: 13500, diff: 0,
+    counts: Object.assign(Z(), { 1000: 10, 500: 4, 100: 13, 50: 4, 10: 15, 5: 4, 1: 10 }),
+    openingCounts: Object.assign(Z(), { 500: 2, 100: 15, 50: 6, 10: 30, 5: 10, 1: 20 }),
+    keepCounts: PRESET, keep: tot(PRESET), takeOut: 13500 - tot(PRESET), txCount: 9, note: '' });
+  closings[0].counted = tot(closings[0].counts); closings[0].expected = closings[0].counted;
+  closings[0].income = closings[0].expected - closings[0].opening + closings[0].expense;
+  closings[0].takeOut = closings[0].counted - closings[0].keep;
+  add('收入', '工單', 1350, '', '老闆', 'W1128-01', '10:12:00');
+  add('收入', '工單', 2800, '前後輪胎', '老闆', 'W1128-02', '11:40:00');
+  add('支出', '雜支', 180, '飯錢', '老闆', '', '12:20:00');
+  add('收入', '定金', 5000, '王先生 JET SL 訂車', '老闆', '', '14:05:00');
+  add('支出', '貨款', 3200, '輪胎供應商', '老闆', '', '15:30:00');
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const lastKeep = () => closings.length ? closings[closings.length - 1].keep : 0;
+  function state() {
+    const last = closings[closings.length - 1] || null;
+    return { needPin: false, hasHistory: closings.length > 0, opening: lastKeep(),
+      openingCounts: last ? last.keepCounts : null, floatPreset: PRESET,
+      lastClose: last, txs: txs.filter(t => !t.closeId),
+      staff: ['老闆', '員工'], cats: CATS, denoms: DENOMS, drawerOnline: true };
+  }
+  return {
+    getState: () => state(),
+    addTransaction(pin, d) {
+      const c = CATS[d.type][d.category];
+      if (!(d.amount > 0)) throw new Error('金額要大於 0');
+      if (c.note && !String(d.note || '').trim()) throw new Error(d.category + ' 需要填寫備註');
+      add(d.type, d.category, Math.round(d.amount), d.note, d.staff, c.order ? d.orderNo : '');
+      return Object.assign(state(), { openId: reqOpen() });
+    },
+    checkOpen: (pin, id) => ({ status: id ? (opens[id] || '') : '', online: true }),
+    openDrawerOnly(pin, staff) {
+      if (!String(staff || '').trim()) throw new Error('請選擇經手人');
+      return { openId: reqOpen(), online: true };
+    },
+    voidTransaction(pin, id, reason, staff) {
+      const t = txs.find(x => x.id === id);
+      t.status = '作廢'; t.voidReason = reason; t.voidBy = staff;
+      return state();
+    },
+    closeDay(pin, d) {
+      const last = closings[closings.length - 1];
+      const openingCounts = last ? last.keepCounts : Object.assign(Z(), d.openingCounts);
+      const opening = last ? last.keep : tot(openingCounts);
+      const open = txs.filter(t => !t.closeId), valid = open.filter(t => t.status === '正常');
+      const income = sum(valid.filter(t => t.type === '收入').map(t => t.amount));
+      const expense = sum(valid.filter(t => t.type === '支出').map(t => t.amount));
+      const counts = Object.assign(Z(), d.counts), keepCounts = Object.assign(Z(), d.keepCounts);
+      const counted = tot(counts), keep = tot(keepCounts);
+      const expected = opening + income - expense, diff = counted - expected;
+      if (diff !== 0 && !String(d.note || '').trim()) throw new Error('金額有差額，請在備註說明原因');
+      const n = now();
+      const c = { id: 'C' + (closings.length + 1), time: n.date + ' ' + n.time, date: n.date, staff: d.staff,
+        opening, income, expense, expected, counted, diff, counts, openingCounts, keepCounts, keep,
+        takeOut: counted - keep, txCount: valid.length, note: d.note || '' };
+      closings.push(c); open.forEach(t => t.closeId = c.id);
+      return { closing: c, state: state() };
+    },
+    getHistory: () => closings.slice().reverse(),
+    getClosingDetail: (pin, id) => txs.filter(t => t.closeId === id)
+  };
+})();
+
+function api(fn, ...args) {
+  if (DEMO) {
+    return new Promise((res, rej) => setTimeout(() => {
+      try { res(JSON.parse(JSON.stringify(Mock[fn](...args)))); } catch (e) { rej(e); }
+    }, 150));
+  }
+  if (REMOTE) {   // text/plain 不會觸發 CORS 預檢，Apps Script 收得到
+    return fetch(REMOTE, { method: 'POST', body: JSON.stringify({ fn, args }) })
+      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(r.error || '伺服器錯誤'); return r.data; },
+            e => { throw (e instanceof SyntaxError ? new Error('伺服器回應不正確') : new Error('網路連不上，請再試一次')); });
+  }
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+}
+
+/* ================= 手機 USB 直接開錢箱 ================= */
+// ESC p 0 25 250 ＋ ESC p 1 25 250：錢箱 2 號、5 號腳都送（跟店腦一樣）
+const KICK = new Uint8Array([0x1B, 0x70, 0x00, 0x19, 0xFA, 0x1B, 0x70, 0x01, 0x19, 0xFA]);
+let usbDev = null;
+async function usbDevice(ask) {
+  if (usbDev) return usbDev;
+  const list = await navigator.usb.getDevices();
+  if (list.length) return (usbDev = list[0]);
+  if (!ask) return null;
+  return (usbDev = await navigator.usb.requestDevice({ filters: [] }));   // 第一次：跳出清單選收據機
+}
+/** 回傳 true＝已送出開錢箱指令 */
+async function usbKick() {
+  try {
+    const dev = await usbDevice(true);
+    if (!dev.opened) await dev.open();
+    if (dev.configuration === null) await dev.selectConfiguration(1);
+    let f = null;
+    for (const iface of dev.configuration.interfaces) {
+      for (const alt of iface.alternates) {
+        const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+        if (ep) { f = { iface, alt, ep }; break; }
+      }
+      if (f) break;
+    }
+    if (!f) throw new Error('這台 USB 裝置不是收據機');
+    if (!f.iface.claimed) await dev.claimInterface(f.iface.interfaceNumber);
+    if (f.alt.alternateSetting !== 0) await dev.selectAlternateInterface(f.iface.interfaceNumber, f.alt.alternateSetting);
+    await dev.transferOut(f.ep.endpointNumber, KICK);
+    renderUsb(true);
+    return true;
+  } catch (e) {
+    usbDev = null;
+    renderUsb(false);
+    if (e && e.name === 'NotFoundError') toast('沒有選到收據機（要點收據機再按「連線」）', true);
+    else toast('USB 開錢箱失敗：' + ((e && e.message) || e) + '，改叫店腦開', true);
+    return false;
+  }
+}
+function renderUsb(on) {
+  const el = $('drawerSt');
+  el.className = 'drawer ' + (on ? 'on' : 'off');
+  el.innerHTML = '<i></i>錢箱：' + (on ? 'USB 已連接' : 'USB 未連接（點我）');
+}
+function refreshUsb() { usbDevice(false).then(d => renderUsb(!!d)).catch(() => renderUsb(false)); }
+function drawerClick() {
+  if (!USB_MODE) return;
+  usbDevice(true).then(d => { renderUsb(!!d); if (d) toast('✓ 收據機已連接'); })
+    .catch(e => { renderUsb(false); if (!(e && e.name === 'NotFoundError')) fail(e); });
+}
+if (USB_MODE) {
+  navigator.usb.addEventListener('connect', () => { usbDev = null; refreshUsb(); });
+  navigator.usb.addEventListener('disconnect', () => { usbDev = null; renderUsb(false); });
+}
+
+/* ================= 狀態 ================= */
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let S = null;
+let pin = store.get('xc_pin') || '';
+let type = '收入', cat = '';
+let counts = {}, keepCounts = {}, openCounts = {}, keepTouched = false;
+const NOTE_CHIPS = { '雜支': ['飯錢', '飲料', '運費', '文具', '清潔用品'], '其他': ['找零換鈔'], '定金': [] };
+
+const $ = id => document.getElementById(id);
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('zh-TW');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function toast(msg, err) {
+  const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', err ? 4000 : 2200);
+}
+function fail(e) { toast((e && e.message) || String(e), true); }
+
+/* ================= 載入 ================= */
+function load() {
+  if (DEMO) $('demoBar').style.display = 'block';
+  api('getState', pin).then(st => {
+    if (st.needPin) { $('pinScreen').style.display = 'flex'; $('pinInput').focus(); return; }
+    $('pinScreen').style.display = 'none';
+    setState(st);
+  }).catch(fail);
+}
+function submitPin() {
+  pin = $('pinInput').value.trim();
+  store.set('xc_pin', pin);
+  load();
+}
+$('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitPin(); });
+
+function setState(st) {
+  S = st;
+  renderStaff(); renderCats(); renderToday(); renderClose(); renderHeader();
+  if ('drawerOnline' in st) renderDrawer(st.drawerOnline);
+}
+
+/* ================= 錢箱連線狀態 ================= */
+function renderDrawer(online) {
+  if (USB_MODE) return refreshUsb();
+  const el = $('drawerSt');
+  el.className = 'drawer ' + (online ? 'on' : 'off');
+  el.innerHTML = '<i></i>錢箱：' + (online ? '連線中' : '離線');
+}
+function refreshDrawer() {
+  if (!S || document.hidden) return;
+  if (USB_MODE) refreshUsb();
+  api('checkOpen', pin, '').then(r => renderDrawer(r.online)).catch(() => {});
+}
+setInterval(refreshDrawer, 20000);
+document.addEventListener('visibilitychange', refreshDrawer);
+
+function renderStaff() {
+  const saved = store.get('xc_staff');
+  $('staffSel').innerHTML = '<option value="">經手人</option>' +
+    S.staff.map(s => `<option ${s === saved ? 'selected' : ''}>${esc(s)}</option>`).join('');
+}
+function saveStaff() { store.set('xc_staff', $('staffSel').value); }
+function staff() { return $('staffSel').value; }
+
+function validTx() { return S.txs.filter(t => t.status === '正常'); }
+function totals() {
+  const v = validTx();
+  const inc = v.filter(t => t.type === '收入').reduce((a, t) => a + t.amount, 0);
+  const exp = v.filter(t => t.type === '支出').reduce((a, t) => a + t.amount, 0);
+  const opening = S.hasHistory ? S.opening : totalOf(openCounts);
+  return { inc, exp, opening, expected: opening + inc - exp };
+}
+function renderHeader() {
+  $('hdrCash').textContent = money(totals().expected);
+  $('todayCnt').textContent = validTx().length ? '(' + validTx().length + ')' : '';
+}
+
+/* ================= 分頁 ================= */
+function tab(name) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === name));
+  if (name === 'hist') loadHistory();
+  window.scrollTo(0, 0);
+}
+
+/* ================= 記一筆 ================= */
+function setType(t) {
+  type = t; cat = '';
+  $('btnIn').classList.toggle('on', t === '收入');
+  $('btnOut').classList.toggle('on', t === '支出');
+  renderCats();
+}
+function renderCats() {
+  $('catBox').innerHTML = Object.keys(S.cats[type]).map(c =>
+    `<button class="${c === cat ? 'on' : ''}" onclick="setCat('${c}')">${c}</button>`).join('');
+  const conf = cat ? S.cats[type][cat] : null;
+  $('orderWrap').style.display = conf && conf.order ? 'block' : 'none';
+  $('noteReq').innerHTML = conf && conf.note ? '<span class="req">（必填）</span>' : '（選填）';
+  const chips = NOTE_CHIPS[cat] || [];
+  $('chipBox').innerHTML = chips.map(c => `<button onclick="$('note').value='${c}'">${c}</button>`).join('');
+  $('chipBox').style.display = chips.length ? 'flex' : 'none';
+}
+function setCat(c) { cat = c; renderCats(); }
+
+function saveTx() {
+  if (!staff()) return toast('請先在右上角選擇經手人', true);
+  if (!cat) return toast('請選擇類別', true);
+  const amount = Number($('amount').value);
+  if (!(amount > 0)) return toast('請輸入金額', true);
+  const note = $('note').value.trim();
+  if (S.cats[type][cat].note && !note) return toast(cat + ' 需要填寫備註', true);
+  const btn = $('btnSave'); btn.disabled = true; btn.textContent = '開啟中…';
+  const label = type + ' ' + cat + ' ' + money(amount);
+  const d = { type, category: cat, amount, note, orderNo: $('orderNo').value.trim(), staff: staff() };
+  // 手機版：先用 USB 開錢箱（不到 0.1 秒），成功就跟雲端說「手機已開」；USB 失敗就照舊叫店腦開
+  (USB_MODE ? usbKick() : Promise.resolve(false))
+    .then(local => { d.local = local; return api('addTransaction', pin, d).then(st => [st, local]); })
+    .then(([st, local]) => {
+      $('amount').value = ''; $('note').value = ''; $('orderNo').value = '';
+      cat = ''; setState(st);
+      if (local) toast('✓ 已記錄 ' + label + '，錢箱已開啟');
+      else if (st.openId) { toast('已記錄 ' + label + (USB_MODE ? '，USB 沒開成，改叫店腦開…' : '，錢箱開啟中…')); waitOpen(st.openId, label); }
+      else toast('已記錄：' + label);
+    })
+    .catch(e => fail(USB_MODE && d.local ? new Error('錢箱已開，但帳沒記到：' + ((e && e.message) || e)) : e))
+    .finally(() => { btn.disabled = false; btn.textContent = '開啟錢箱'; });
+}
+
+/** 一鍵開錢箱：不記帳，只留開箱紀錄 */
+function kickDrawer() {
+  if (!S) return;
+  if (!staff()) return toast('請先在右上角選擇經手人', true);
+  const btn = $('btnKick'); btn.disabled = true; btn.textContent = '開啟中…';
+  (USB_MODE ? usbKick() : Promise.resolve(false))
+    .then(local => api('openDrawerOnly', pin, staff(), local).then(r => [r, local]))
+    .then(([r, local]) => {
+      if (local) return toast('✓ 錢箱已開啟（只開箱）');
+      renderDrawer(r.online); toast('錢箱開啟中…'); waitOpen(r.openId, '只開箱');
+    })
+    .catch(fail)
+    .finally(() => setTimeout(() => { btn.disabled = false; btn.textContent = '🔓 一鍵開錢箱'; }, 2000));
+}
+
+/** 每 0.7 秒問一次，最多約 8 秒，看店腦有沒有把錢箱打開 */
+function waitOpen(openId, label, n) {
+  n = n || 0;
+  setTimeout(() => {
+    api('checkOpen', pin, openId).then(r => {
+      renderDrawer(r.online);
+      if (r.status === '已開啟') return toast('✓ 錢箱已開啟（' + label + '）');
+      if (r.status === '逾時未開' || n >= 9) return toast('錢箱沒有回應，請檢查店腦' + (label === '只開箱' ? '' : '（帳已記錄）'), true);
+      waitOpen(openId, label, n + 1);
+    }).catch(() => { if (n < 9) waitOpen(openId, label, n + 1); });
+  }, 700);
+}
+
+/* ================= 今日明細 ================= */
+function renderToday() {
+  const t = totals();
+  $('tOpen').textContent = money(t.opening);
+  $('tIn').textContent = money(t.inc);
+  $('tOut').textContent = money(t.exp);
+  const by = {};
+  validTx().forEach(x => { by[x.category] = (by[x.category] || 0) + x.amount; });
+  $('catSum').textContent = Object.keys(by).map(k => k + ' ' + money(by[k])).join('　·　');
+  const list = S.txs.slice().reverse();
+  $('txList').innerHTML = list.length ? list.map(txRow).join('') : '<div class="empty">還沒有紀錄</div>';
+}
+function txRow(x, readonly) {
+  const isIn = x.type === '收入', isVoid = x.status === '作廢';
+  const hhmm = (x.time.split(' ')[1] || '').slice(0, 5);
+  const sub = [x.orderNo && ('工單 ' + x.orderNo), x.note, x.staff].filter(Boolean).map(esc).join('・');
+  return `<div class="tx ${isVoid ? 'void' : ''}">
+    <div class="t">${hhmm}</div>
+    <div class="mid"><span class="badge ${isVoid ? 'void' : isIn ? 'in' : 'out'}">${isVoid ? '已作廢' : x.type}</span><b>${esc(x.category)}</b>
+      <small>${sub}${isVoid ? '<br>作廢原因：' + esc(x.voidReason) : ''}</small></div>
+    <div class="amt ${isIn ? 'pos' : 'neg'}">${isIn ? '+' : '−'}${money(x.amount)}</div>
+    ${!readonly && !isVoid ? `<button class="ghost" onclick="askVoid('${x.id}')">作廢</button>` : ''}
+  </div>`;
+}
+
+function askVoid(id) {
+  const x = S.txs.find(t => t.id === id);
+  modal(`<h3>作廢這筆紀錄？</h3>
+    <p>${esc(x.type)}・${esc(x.category)}・${money(x.amount)}</p>
+    <p class="label">作廢原因 <span class="req">（必填）</span></p>
+    <input type="text" id="voidReason" placeholder="例如：金額打錯，已重新記錄">
+    <div class="row"><button class="ghost" onclick="closeModal()">取消</button>
+    <button class="primary" style="background:var(--out)" onclick="doVoid('${id}')">作廢</button></div>`);
+  setTimeout(() => $('voidReason').focus(), 50);
+}
+function doVoid(id) {
+  const reason = $('voidReason').value.trim();
+  if (!reason) return toast('請填寫作廢原因', true);
+  if (!staff()) return toast('請先選擇經手人', true);
+  api('voidTransaction', pin, id, reason, staff()).then(st => { closeModal(); toast('已作廢'); setState(st); }).catch(fail);
+}
+
+/* ================= 關帳 ================= */
+const totalOf = c => c ? S.denoms.reduce((a, v) => a + v * (c[v] || 0), 0) : 0;
+const zero = () => { const o = {}; S.denoms.forEach(v => o[v] = 0); return o; };
+const copy = c => Object.assign(zero(), c || {});
+const BUCKET = { count: () => counts, keep: () => keepCounts, open: () => openCounts };
+
+function stepper(kind, v, val) {
+  return `<div class="stepper"><button onclick="step('${kind}',${v},-1)">−</button>
+    <input type="number" inputmode="numeric" min="0" id="${kind}${v}" value="${val || ''}" placeholder="0"
+      oninput="setCnt('${kind}',${v},this.value)">
+    <button onclick="step('${kind}',${v},1)">＋</button></div>`;
+}
+function renderClose() {
+  const first = !S.hasHistory;
+  $('openCard').style.display = first ? 'block' : 'none';
+  $('openHint').textContent = first ? '（第一次使用，請在下方輸入）' : '（上次關帳留存）';
+  if (!keepTouched) keepCounts = copy(S.floatPreset || S.openingCounts || {});
+  const oc = S.openingCounts;
+  $('openTable').innerHTML = S.denoms.map(v => `<tr><td>${v.toLocaleString()} 元</td>
+    <td>${stepper('open', v, openCounts[v])}</td><td class="n" id="osub${v}"></td></tr>`).join('');
+  $('cntTable').innerHTML = `<tr><th>面額</th><th>開帳</th><th class="c">實點</th><th>增減</th><th>小計</th></tr>` +
+    S.denoms.map(v => `<tr><td>${v.toLocaleString()} 元</td>
+      <td class="n muted" id="copen${v}"></td>
+      <td>${stepper('count', v, counts[v])}</td>
+      <td class="n" id="cdelta${v}"></td>
+      <td class="n" id="csub${v}"></td></tr>`).join('');
+  $('keepTools').innerHTML =
+    (S.floatPreset ? `<button class="ghost" onclick="fillKeep('preset')">套用標準配置</button>` : '') +
+    (oc ? `<button class="ghost" onclick="fillKeep('last')">跟昨天留的一樣</button>` : '') +
+    `<button class="ghost" onclick="fillKeep('clear')">清空</button>`;
+  $('keepTable').innerHTML = `<tr><th>面額</th><th>實點</th><th class="c">留存</th><th>取出／補入</th></tr>` +
+    S.denoms.map(v => `<tr><td>${v.toLocaleString()} 元</td>
+      <td class="n muted" id="kcnt${v}"></td>
+      <td>${stepper('keep', v, keepCounts[v])}</td>
+      <td class="n" id="ktake${v}"></td></tr>`).join('');
+  calcClose();
+}
+function fillKeep(mode) {
+  keepCounts = mode === 'preset' ? copy(S.floatPreset) : mode === 'last' ? copy(S.openingCounts) : zero();
+  keepTouched = true;
+  S.denoms.forEach(v => { $('keep' + v).value = keepCounts[v] || ''; });
+  calcClose();
+}
+function step(kind, v, d) {
+  const b = BUCKET[kind]();
+  b[v] = Math.max(0, (b[v] || 0) + d);
+  $(kind + v).value = b[v] || '';
+  if (kind === 'keep') keepTouched = true;
+  calcClose();
+}
+function setCnt(kind, v, val) {
+  BUCKET[kind]()[v] = Math.max(0, Math.round(Number(val) || 0));
+  if (kind === 'keep') keepTouched = true;
+  calcClose();
+}
+const unit = v => v >= 100 ? '張' : '枚';
+function signed(n, v) { return n === 0 ? '<span class="label">—</span>' :
+  `<span class="${n > 0 ? 'pos' : 'neg'}">${n > 0 ? '+' : '−'}${Math.abs(n)} ${unit(v)}</span>`; }
+
+function calcClose() {
+  if (!S) return;
+  const t = totals(), c = totalOf(counts), diff = c - t.expected;
+  const oc = S.hasHistory ? S.openingCounts : openCounts;
+  $('cOpenTxt').textContent = money(t.opening);
+  $('cIn').textContent = money(t.inc);
+  $('cOut').textContent = money(t.exp);
+  $('cExp').textContent = money(t.expected);
+  $('oTotal').textContent = money(totalOf(openCounts));
+  S.denoms.forEach(v => {
+    const n = counts[v] || 0, k = keepCounts[v] || 0;
+    $('osub' + v).textContent = money((openCounts[v] || 0) * v);
+    $('copen' + v).textContent = oc ? (oc[v] || 0) : '—';
+    $('cdelta' + v).innerHTML = oc ? signed(n - (oc[v] || 0), v) : '';
+    $('csub' + v).textContent = money(n * v);
+    $('kcnt' + v).textContent = n;
+    const take = n - k;
+    $('ktake' + v).innerHTML = take === 0 ? '<span class="label">—</span>' : take > 0
+      ? `取出 ${take} ${unit(v)}` : `<span class="neg">補入 ${-take} ${unit(v)}</span>`;
+  });
+  $('cCounted').textContent = money(c);
+  const d = $('cDiff');
+  d.className = 'diff ' + (diff === 0 ? 'ok' : 'bad');
+  d.textContent = diff === 0 ? '✓ 跟應有金額一樣，沒有差額' : diff > 0 ? '比應有金額多了 ' + money(diff) : '比應有金額少了 ' + money(-diff);
+  $('cNoteReq').innerHTML = diff !== 0 ? '<span class="req">（有差額，必填）</span>' : '（選填）';
+  const keep = totalOf(keepCounts), takeOut = c - keep;
+  $('cKeepTotal').textContent = money(keep);
+  $('cTakeLabel').textContent = takeOut >= 0 ? '取出金額' : '需要補入';
+  $('cTake').textContent = money(Math.abs(takeOut));
+  renderHeader();
+  $('tOpen').textContent = money(t.opening);
+}
+
+function askClose() {
+  if (!staff()) return toast('請先在右上角選擇經手人', true);
+  const t = totals(), c = totalOf(counts), diff = c - t.expected;
+  const keep = totalOf(keepCounts), takeOut = c - keep, note = $('cNote').value.trim();
+  if (c === 0) return toast('請先點鈔，輸入各面額的數量', true);
+  if (diff !== 0 && !note) return toast('有差額，請在備註說明原因', true);
+  const adds = S.denoms.filter(v => (keepCounts[v] || 0) > (counts[v] || 0));
+  modal(`<h3>確認關帳</h3>
+    <div class="line"><span>應有金額</span><b>${money(t.expected)}</b></div>
+    <div class="line"><span>實點金額</span><b>${money(c)}</b></div>
+    <div class="line"><span>差額</span><b class="${diff === 0 ? 'pos' : 'neg'}">${diff === 0 ? '無' : money(diff)}</b></div>
+    <div class="line"><span>留存零用金</span><b>${money(keep)}</b></div>
+    <div class="line big"><span>${takeOut >= 0 ? '取出金額' : '需要補入'}</span><span>${money(Math.abs(takeOut))}</span></div>
+    ${adds.length ? `<p class="label">需要從外面補入：${adds.map(v => v + '元 ' + (keepCounts[v] - (counts[v] || 0)) + unit(v)).join('、')}</p>` : ''}
+    <p class="label">關帳後，今天的紀錄就不能再作廢或修改。</p>
+    <div class="row"><button class="ghost" onclick="closeModal()">再檢查一下</button>
+    <button class="primary" id="btnDoClose" onclick="doClose()">確認關帳</button></div>`);
+}
+function doClose() {
+  const b = $('btnDoClose'); b.disabled = true; b.textContent = '處理中…';
+  api('closeDay', pin, { counts, keepCounts, openingCounts: openCounts, note: $('cNote').value.trim(), staff: staff() })
+    .then(r => {
+      counts = {}; openCounts = {}; keepTouched = false; $('cNote').value = '';
+      setState(r.state);
+      const c = r.closing;
+      modal(`<h3>✓ 關帳完成</h3>
+        <div class="line"><span>實點金額</span><b>${money(c.counted)}</b></div>
+        <div class="line"><span>差額</span><b>${c.diff === 0 ? '無' : money(c.diff)}</b></div>
+        <div class="line"><span>留存零用金（明天的開帳）</span><b>${money(c.keep)}</b></div>
+        <div class="line big"><span>${c.takeOut >= 0 ? '請取出' : '請補入'}</span><span>${money(Math.abs(c.takeOut))}</span></div>
+        <div class="row"><button class="primary" onclick="closeModal();tab('entry')">好</button></div>`);
+    })
+    .catch(e => { closeModal(); fail(e); });
+}
+
+/* ================= 歷史 ================= */
+function denomTable(c) {
+  const oc = c.openingCounts, kc = c.keepCounts;
+  const rows = [2000, 1000, 500, 200, 100, 50, 10, 5, 1].filter(v =>
+    (oc && oc[v]) || (c.counts && c.counts[v]) || (kc && kc[v]));
+  if (!rows.length) return '';
+  const cell = (o, v) => o ? (o[v] || 0) : '—';
+  return `<table class="mini"><tr><th>面額</th><th>開帳</th><th>實點</th><th>增減</th><th>留存</th><th>取出／補入</th></tr>` +
+    rows.map(v => {
+      const n = c.counts[v] || 0;
+      return `<tr><td>${v.toLocaleString()} 元</td><td>${cell(oc, v)}</td><td>${n}</td>
+        <td>${oc ? signed(n - (oc[v] || 0), v) : '—'}</td><td>${cell(kc, v)}</td>
+        <td>${kc ? ((t => t === 0 ? '—' : t > 0 ? t : '<span class="neg">補 ' + (-t) + '</span>')(n - (kc[v] || 0))) : '—'}</td></tr>`;
+    }).join('') + '</table>';
+}
+function loadHistory() {
+  $('histList').innerHTML = '<div class="empty">載入中…</div>';
+  api('getHistory', pin, 30).then(list => {
+    $('histList').innerHTML = list.length ? list.map(c => `
+      <div class="card hist" id="h_${c.id}" onclick="toggleHist('${c.id}')">
+        <div class="line"><b>${esc(c.time)}</b><span class="label">${esc(c.staff)}・${c.txCount} 筆</span></div>
+        <div class="sum3">
+          <div><small>實點</small><b>${money(c.counted)}</b></div>
+          <div><small>差額</small><b class="${c.diff === 0 ? 'pos' : 'neg'}">${c.diff === 0 ? '無' : money(c.diff)}</b></div>
+          <div><small>${c.takeOut >= 0 ? '取出' : '補入'}／留存</small><b>${money(Math.abs(c.takeOut))}</b> <small>留 ${money(c.keep)}</small></div>
+        </div>
+        <div class="detail">
+          <div class="line"><span>開帳</span><span>${money(c.opening)}</span></div>
+          <div class="line"><span>收入</span><span class="pos">${money(c.income)}</span></div>
+          <div class="line"><span>支出</span><span class="neg">${money(c.expense)}</span></div>
+          <div class="line"><span>應有</span><span>${money(c.expected)}</span></div>
+          ${denomTable(c)}
+          ${c.note ? `<p class="label">備註：${esc(c.note)}</p>` : ''}
+          <div id="hd_${c.id}"></div>
+        </div>
+      </div>`).join('') : '<div class="empty">還沒有關帳紀錄</div>';
+  }).catch(fail);
+}
+function toggleHist(id) {
+  const el = $('h_' + id); el.classList.toggle('open');
+  const box = $('hd_' + id);
+  if (el.classList.contains('open') && !box.dataset.loaded) {
+    box.innerHTML = '<div class="empty">載入明細…</div>';
+    api('getClosingDetail', pin, id).then(list => {
+      box.dataset.loaded = '1';
+      box.innerHTML = list.length ? list.map(x => txRow(x, true)).join('') : '<div class="empty">沒有交易</div>';
+    }).catch(fail);
+  }
+}
+
+/* ================= 對話框 ================= */
+function modal(html) { $('modalBox').innerHTML = html; $('modal').classList.add('on'); }
+function closeModal() { $('modal').classList.remove('on'); }
+
+load();
+</script>
+</body>
+</html>
