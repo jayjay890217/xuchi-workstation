@@ -107,7 +107,9 @@
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center;
     justify-content: center; z-index: 20; padding: 16px; }
   .modal.on { display: flex; }
-  .modal .box { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 440px; }
+  .modal .box { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 440px;
+    max-height: calc(100dvh - 32px); overflow-y: auto; }
+  .modal .row.who button { flex: 1 1 40%; padding: 18px 12px; font-size: 20px; font-weight: 600; }
   .modal h3 { margin: 0 0 12px; }
   .modal .row { margin-top: 16px; }
   .modal .row button { flex: 1; padding: 14px; }
@@ -206,10 +208,6 @@
       <p class="label">備註 <span id="noteReq"></span></p>
       <div class="row chips" id="chipBox" style="margin-bottom:8px"></div>
       <input type="text" id="note" placeholder="例如：王先生 JET SL 訂車">
-    </div>
-    <div class="card" id="staffCard">
-      <p class="label">經手人 <span class="req">（必選）</span></p>
-      <div class="row cats" id="staffBox"></div>
     </div>
     <button class="primary" id="btnSave" onclick="saveTx()">開啟錢箱</button>
   </section>
@@ -501,7 +499,7 @@ $('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitPi
 
 function setState(st) {
   S = st;
-  renderStaff(); renderCats(); renderToday(); renderClose(); renderHeader();
+  renderCats(); renderToday(); renderClose(); renderHeader();
   if ('drawerOnline' in st) renderDrawer(st.drawerOnline);
 }
 
@@ -520,25 +518,16 @@ function refreshDrawer() {
 setInterval(refreshDrawer, 20000);
 document.addEventListener('visibilitychange', refreshDrawer);
 
-/* 經手人：每個操作的最後一步才選，做完就清空（避免一直記在同一個人身上）
- * picked[key]：tx＝結帳、void＝作廢、close＝關帳 */
-const picked = {};
-function staffChips(key) {
-  return S.staff.map(s => `<button class="${picked[key] === s ? 'on' : ''}" data-s="${esc(s)}"
-    onclick="pickStaff('${key}', this)">${esc(s)}</button>`).join('');
+/* 經手人：每個操作按下最後的按鈕後才跳出來選，點名字就完成（每次都要重選） */
+let whoCb = null;
+function askWho(title, sub, cb) {
+  whoCb = cb;
+  modal(`<h3>${title}</h3>
+    <p class="label">${sub}</p>
+    <div class="row cats who">${S.staff.map(s => `<button data-s="${esc(s)}" onclick="pickWho(this.dataset.s)">${esc(s)}</button>`).join('')}</div>
+    <div class="row"><button class="ghost" onclick="closeModal()">取消</button></div>`);
 }
-function pickStaff(key, el) {
-  picked[key] = el.dataset.s;
-  el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
-}
-function who(key) { return picked[key] || ''; }
-function renderStaff() { $('staffBox').innerHTML = staffChips('tx'); }
-function needStaff(cardId) {
-  toast('請選擇經手人', true);
-  const c = $(cardId); if (!c) return;
-  c.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
-}
+function pickWho(name) { const cb = whoCb; whoCb = null; if (cb) cb(name); }
 
 function validTx() { return S.txs.filter(t => t.status === '正常'); }
 function totals() {
@@ -596,17 +585,22 @@ function saveTx() {
   if (!(amount > 0)) return toast('請輸入金額', true);
   const note = $('note').value.trim();
   if (S.cats[type][cat].note && !note) return toast(cat + ' 需要填寫備註', true);
-  if (!who('tx')) return needStaff('staffCard');
+  // 最後一步：跳出經手人，點名字就記帳＋開錢箱
+  askWho('誰經手？', esc(type + ' ' + cat) + '・<b>' + money(amount) + '</b>　點名字就會開錢箱', doSaveTx);
+}
+function doSaveTx(name) {
+  closeModal();
+  const amount = Number($('amount').value), note = $('note').value.trim();
   const btn = $('btnSave'); btn.disabled = true; btn.textContent = '開啟中…';
   const label = type + ' ' + cat + ' ' + money(amount);
-  const d = { type, category: cat, amount, note, orderNo: $('orderNo').value.trim(), staff: who('tx') };
+  const d = { type, category: cat, amount, note, orderNo: $('orderNo').value.trim(), staff: name };
   // 手機版：先用 USB 開錢箱（不到 0.1 秒），成功就跟雲端說「手機已開」；USB 失敗就照舊叫店腦開
   (USB_MODE ? usbKick() : Promise.resolve(false))
     .then(local => { d.local = local; return api('addTransaction', pin, d).then(st => [st, local]); })
     .then(([st, local]) => {
       $('amount').value = ''; $('note').value = ''; $('orderNo').value = '';
-      cat = ''; delete picked.tx; setState(st);
-      if (local) toast('✓ 已記錄 ' + label + '，錢箱已開啟');
+      cat = ''; setState(st);
+      if (local) toast('✓ 已記錄 ' + label + '（' + name + '），錢箱已開啟');
       else if (st.openId) { toast('已記錄 ' + label + (USB_MODE ? '，USB 沒開成，改叫店腦開…' : '，錢箱開啟中…')); waitOpen(st.openId, label); }
       else toast('已記錄：' + label);
     })
@@ -618,10 +612,7 @@ function saveTx() {
 /** 先跳出「誰要開錢箱？」，點名字就直接開（最後一步＝選經手人） */
 function kickDrawer() {
   if (!S) return;
-  modal(`<h3>誰要開錢箱？</h3>
-    <p class="label">只開錢箱，不記帳。點名字就會開。</p>
-    <div class="row cats">${S.staff.map(s => `<button data-s="${esc(s)}" onclick="doKick(this.dataset.s)">${esc(s)}</button>`).join('')}</div>
-    <div class="row"><button class="ghost" onclick="closeModal()">取消</button></div>`);
+  askWho('誰要開錢箱？', '只開錢箱，不記帳。點名字就會開。', doKick);
 }
 function doKick(name) {
   closeModal();
@@ -676,15 +667,10 @@ function txRow(x, readonly) {
 
 function askVoid(id) {
   const x = S.txs.find(t => t.id === id);
-  delete picked.void;
   modal(`<h3>作廢這筆紀錄？</h3>
     <p>${esc(x.type)}・${esc(x.category)}・${money(x.amount)}</p>
     <p class="label">作廢原因 <span class="req">（必填）</span></p>
     <input type="text" id="voidReason" placeholder="例如：金額打錯，已重新記錄">
-    <div class="card" id="voidStaffCard" style="margin:12px 0 0;padding:12px">
-      <p class="label">誰作廢的？ <span class="req">（必選）</span></p>
-      <div class="row cats">${staffChips('void')}</div>
-    </div>
     <div class="row"><button class="ghost" onclick="closeModal()">取消</button>
     <button class="primary" style="background:var(--out)" onclick="doVoid('${id}')">作廢</button></div>`);
   setTimeout(() => $('voidReason').focus(), 50);
@@ -692,9 +678,12 @@ function askVoid(id) {
 function doVoid(id) {
   const reason = $('voidReason').value.trim();
   if (!reason) return toast('請填寫作廢原因', true);
-  if (!who('void')) return needStaff('voidStaffCard');
-  api('voidTransaction', pin, id, reason, who('void'))
-    .then(st => { closeModal(); toast('已作廢（' + who('void') + '）'); delete picked.void; setState(st); }).catch(fail);
+  const x = S.txs.find(t => t.id === id);
+  askWho('誰作廢的？', esc(x.type + ' ' + x.category) + '・' + money(x.amount) + '　原因：' + esc(reason), name => {
+    closeModal(); toast('作廢中…');
+    api('voidTransaction', pin, id, reason, name)
+      .then(st => { toast('已作廢（' + name + '）'); setState(st); }).catch(fail);
+  });
 }
 
 /* ================= 關帳 ================= */
@@ -790,7 +779,6 @@ function calcClose() {
 }
 
 function askClose() {
-  delete picked.close;
   const t = totals(), c = totalOf(counts), diff = c - t.expected;
   const keep = totalOf(keepCounts), takeOut = c - keep, note = $('cNote').value.trim();
   if (c === 0) return toast('請先點鈔，輸入各面額的數量', true);
@@ -804,19 +792,13 @@ function askClose() {
     <div class="line big"><span>${takeOut >= 0 ? '取出金額' : '需要補入'}</span><span>${money(Math.abs(takeOut))}</span></div>
     ${adds.length ? `<p class="label">需要從外面補入：${adds.map(v => v + '元 ' + (keepCounts[v] - (counts[v] || 0)) + unit(v)).join('、')}</p>` : ''}
     <p class="label">關帳後，今天的紀錄就不能再作廢或修改。</p>
-    <div class="card" id="closeStaffCard" style="margin:12px 0 0;padding:12px">
-      <p class="label">誰關帳的？ <span class="req">（必選）</span></p>
-      <div class="row cats">${staffChips('close')}</div>
-    </div>
     <div class="row"><button class="ghost" onclick="closeModal()">再檢查一下</button>
-    <button class="primary" id="btnDoClose" onclick="doClose()">確認關帳</button></div>`);
+    <button class="primary" id="btnDoClose" onclick="askWho('誰關帳的？', '點名字就完成關帳', doClose)">確認關帳</button></div>`);
 }
-function doClose() {
-  if (!who('close')) return needStaff('closeStaffCard');
-  const b = $('btnDoClose'); b.disabled = true; b.textContent = '處理中…';
-  api('closeDay', pin, { counts, keepCounts, openingCounts: openCounts, note: $('cNote').value.trim(), staff: who('close') })
+function doClose(name) {
+  modal('<h3>關帳處理中…</h3><p class="label">請稍等，不要關閉畫面</p>');
+  api('closeDay', pin, { counts, keepCounts, openingCounts: openCounts, note: $('cNote').value.trim(), staff: name })
     .then(r => {
-      delete picked.close;
       counts = {}; openCounts = {}; keepTouched = false; $('cNote').value = '';
       setState(r.state);
       const c = r.closing;
