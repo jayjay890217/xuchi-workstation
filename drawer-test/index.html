@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>錢箱測試（手機直連）</title>
+<style>
+  body{font-family:system-ui,"Noto Sans TC",sans-serif;background:#111;color:#eee;margin:0;padding:18px;}
+  h1{font-size:22px;color:#ff8a00;margin:0 0 6px}
+  p.note{color:#aaa;font-size:14px;margin:0 0 16px;line-height:1.6}
+  .card{background:#1d1d1d;border:1px solid #333;border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:17px;margin:0 0 8px}
+  button,a.btn{display:block;width:100%;box-sizing:border-box;font-size:20px;font-weight:700;padding:16px;border:0;border-radius:10px;margin-top:10px;text-align:center;text-decoration:none;cursor:pointer}
+  .orange{background:#ff8a00;color:#111}
+  .gray{background:#333;color:#eee}
+  #log{background:#000;border-radius:10px;padding:12px;font-size:15px;line-height:1.6;white-space:pre-wrap;min-height:80px}
+  .ok{color:#5f5}.bad{color:#f66}
+</style>
+</head>
+<body>
+<h1>錢箱測試（手機直接接收據機）</h1>
+<p class="note">用 <b>Chrome</b> 開這頁（三星網路瀏覽器不行）。收據機用 USB 線＋OTG 轉接頭接手機，錢箱插在收據機上。</p>
+
+<div class="card">
+  <h2>方法 A：USB 直連（不用裝 App）</h2>
+  <button class="orange" id="btnPick">① 選擇收據機並開錢箱</button>
+  <button class="gray" id="btnAgain">② 再開一次（不用再選）</button>
+</div>
+
+<div class="card">
+  <h2>方法 B：透過 RawBT App</h2>
+  <p class="note" style="margin:0">先到 Play 商店裝「RawBT」，在 App 裡選好收據機，再回來按：</p>
+  <a class="btn gray" id="btnRaw" href="#">用 RawBT 開錢箱</a>
+</div>
+
+<div id="log"></div>
+
+<script>
+// ESC p 0 25 250 + ESC p 1 25 250 : kick drawer pin 2 and pin 5
+const KICK = new Uint8Array([0x1B,0x70,0x00,0x19,0xFA,0x1B,0x70,0x01,0x19,0xFA]);
+const logEl = document.getElementById('log');
+function log(msg, cls){ const d=document.createElement('div'); if(cls) d.className=cls;
+  d.textContent=new Date().toLocaleTimeString()+'  '+msg; logEl.prepend(d); }
+
+log('瀏覽器支援 USB：' + (navigator.usb ? '是' : '否'), navigator.usb ? 'ok' : 'bad');
+
+async function kick(dev){
+  const t0 = performance.now();
+  if (!dev.opened) await dev.open();
+  if (dev.configuration === null) await dev.selectConfiguration(1);
+  let found = null;
+  for (const iface of dev.configuration.interfaces) {
+    for (const alt of iface.alternates) {
+      const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+      if (ep) { found = {iface, alt, ep}; break; }
+    }
+    if (found) break;
+  }
+  if (!found) throw new Error('找不到可以送資料的 USB 端點');
+  if (!found.iface.claimed) await dev.claimInterface(found.iface.interfaceNumber);
+  if (found.alt.alternateSetting !== 0)
+    await dev.selectAlternateInterface(found.iface.interfaceNumber, found.alt.alternateSetting);
+  const r = await dev.transferOut(found.ep.endpointNumber, KICK);
+  log('✓ 已送出開錢箱指令（' + r.status + '，' + Math.round(performance.now()-t0) + ' 毫秒）', 'ok');
+}
+
+document.getElementById('btnPick').onclick = async () => {
+  if (!navigator.usb) return log('這個瀏覽器不支援 USB，請改用 Chrome', 'bad');
+  try {
+    const dev = await navigator.usb.requestDevice({ filters: [] });
+    log('選到：' + (dev.manufacturerName||'') + ' ' + (dev.productName||'') +
+        '（' + dev.vendorId.toString(16) + ':' + dev.productId.toString(16) + '）');
+    await kick(dev);
+  } catch (e) { log('失敗：' + e.name + ' ' + e.message, 'bad'); }
+};
+
+document.getElementById('btnAgain').onclick = async () => {
+  if (!navigator.usb) return log('這個瀏覽器不支援 USB，請改用 Chrome', 'bad');
+  try {
+    const list = await navigator.usb.getDevices();
+    if (!list.length) return log('還沒選過收據機，先按 ①', 'bad');
+    await kick(list[0]);
+  } catch (e) { log('失敗：' + e.name + ' ' + e.message, 'bad'); }
+};
+
+const b64 = btoa(String.fromCharCode(...KICK));
+document.getElementById('btnRaw').href =
+  'intent:base64,' + b64 + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+document.getElementById('btnRaw').addEventListener('click', () => log('已交給 RawBT'));
+</script>
+</body>
+</html>
