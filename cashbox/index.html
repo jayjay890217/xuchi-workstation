@@ -127,6 +127,18 @@
   .kick { background: #fff; color: var(--brand); border: 0; border-radius: 10px; padding: 10px 16px;
     font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .kick:disabled { opacity: .6; }
+  #staffSel.need { outline: 3px solid #fbbf24; outline-offset: 1px; }
+  #staffSel.flash { animation: flash .4s 3; }
+  @keyframes flash { 50% { outline-color: #ef4444; transform: scale(1.08); } }
+  /* 金額數字鍵（不跳手機鍵盤） */
+  .amount[readonly] { background: #fff; caret-color: transparent; cursor: default; }
+  .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .keypad button { padding: 14px 0; font-size: 24px; font-weight: 600; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .keypad button:active { background: var(--brand-bg); }
+  .keypad button.fn { font-size: 18px; color: var(--muted); background: var(--bg); }
+  .keypad button.zero { grid-column: span 2; }
 </style>
 </head>
 <body>
@@ -171,7 +183,16 @@
     </div>
     <div class="card">
       <p class="label">金額</p>
-      <input type="number" id="amount" class="amount" inputmode="numeric" min="1" placeholder="0">
+      <input type="text" id="amount" class="amount" readonly inputmode="none" placeholder="0">
+      <div class="keypad" id="keypad">
+        <button type="button" onclick="kp('1')">1</button><button type="button" onclick="kp('2')">2</button>
+        <button type="button" onclick="kp('3')">3</button><button type="button" class="fn" onclick="kp('del')">⌫</button>
+        <button type="button" onclick="kp('4')">4</button><button type="button" onclick="kp('5')">5</button>
+        <button type="button" onclick="kp('6')">6</button><button type="button" class="fn" onclick="kp('clr')">清除</button>
+        <button type="button" onclick="kp('7')">7</button><button type="button" onclick="kp('8')">8</button>
+        <button type="button" onclick="kp('9')">9</button><button type="button" onclick="kp('00')">00</button>
+        <button type="button" class="zero" onclick="kp('0')">0</button><button type="button" class="zero" onclick="kp('000')">000</button>
+      </div>
       <div id="orderWrap" style="display:none">
         <div class="spacer"></div>
         <p class="label">工單號（選填）</p>
@@ -471,13 +492,23 @@ function refreshDrawer() {
 setInterval(refreshDrawer, 20000);
 document.addEventListener('visibilitychange', refreshDrawer);
 
+/* 經手人：每次開錢箱後就清空，下一筆要重選（避免一直記在同一個人身上） */
 function renderStaff() {
-  const saved = store.get('xc_staff');
+  const cur = $('staffSel').value;
   $('staffSel').innerHTML = '<option value="">經手人</option>' +
-    S.staff.map(s => `<option ${s === saved ? 'selected' : ''}>${esc(s)}</option>`).join('');
+    S.staff.map(s => `<option ${s === cur ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  markStaff();
 }
-function saveStaff() { store.set('xc_staff', $('staffSel').value); }
+function saveStaff() { markStaff(); }
 function staff() { return $('staffSel').value; }
+function markStaff() { $('staffSel').classList.toggle('need', !staff()); }
+function resetStaff() { $('staffSel').value = ''; markStaff(); }
+function needStaff() {
+  toast('請先選擇經手人', true);
+  const s = $('staffSel');
+  s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash');
+  try { s.showPicker(); } catch (e) { s.focus(); }
+}
 
 function validTx() { return S.txs.filter(t => t.status === '正常'); }
 function totals() {
@@ -519,8 +550,18 @@ function renderCats() {
 }
 function setCat(c) { cat = c; renderCats(); }
 
+/** 金額數字鍵：最多 7 位數，開頭不能是 0 */
+function kp(k) {
+  const el = $('amount');
+  let v = el.value;
+  if (k === 'del') v = v.slice(0, -1);
+  else if (k === 'clr') v = '';
+  else if (v || !/^0+$/.test(k)) v = (v + k).slice(0, 7);
+  el.value = v;
+}
+
 function saveTx() {
-  if (!staff()) return toast('請先在右上角選擇經手人', true);
+  if (!staff()) return needStaff();
   if (!cat) return toast('請選擇類別', true);
   const amount = Number($('amount').value);
   if (!(amount > 0)) return toast('請輸入金額', true);
@@ -534,7 +575,7 @@ function saveTx() {
     .then(local => { d.local = local; return api('addTransaction', pin, d).then(st => [st, local]); })
     .then(([st, local]) => {
       $('amount').value = ''; $('note').value = ''; $('orderNo').value = '';
-      cat = ''; setState(st);
+      cat = ''; resetStaff(); setState(st);
       if (local) toast('✓ 已記錄 ' + label + '，錢箱已開啟');
       else if (st.openId) { toast('已記錄 ' + label + (USB_MODE ? '，USB 沒開成，改叫店腦開…' : '，錢箱開啟中…')); waitOpen(st.openId, label); }
       else toast('已記錄：' + label);
@@ -546,11 +587,12 @@ function saveTx() {
 /** 一鍵開錢箱：不記帳，只留開箱紀錄 */
 function kickDrawer() {
   if (!S) return;
-  if (!staff()) return toast('請先在右上角選擇經手人', true);
+  if (!staff()) return needStaff();
   const btn = $('btnKick'); btn.disabled = true; btn.textContent = '開啟中…';
   (USB_MODE ? usbKick() : Promise.resolve(false))
     .then(local => api('openDrawerOnly', pin, staff(), local).then(r => [r, local]))
     .then(([r, local]) => {
+      resetStaff();
       if (local) return toast('✓ 錢箱已開啟（只開箱）');
       renderDrawer(r.online); toast('錢箱開啟中…'); waitOpen(r.openId, '只開箱');
     })
