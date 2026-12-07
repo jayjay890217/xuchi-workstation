@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f26a1b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.XC_API = "https://script.google.com/macros/s/AKfycbwIQu1W1iZrI3WxgGTHeg2l07VRaTd-anhWCVMYSl3o_zdrTsKPClXKSvRcfqtSY6Z5/exec";</script>
+<script>window.XC_API = "https://key.xuchi-moto.com/cashbox/";</script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -284,7 +284,8 @@
 const REMOTE = window.XC_API || '';
 const DEMO = !REMOTE && !(window.google && google.script && google.script.run);
 // 手機版＋瀏覽器支援 USB（Android Chrome）→ 手機直接用 USB 叫收據機開錢箱，不經過店腦
-const USB_MODE = !!REMOTE && !!navigator.usb;
+// 平板（舊 Apps Script 網址轉來，或網址加 ?nousb）不用 USB，照舊叫店腦開
+const USB_MODE = !!REMOTE && !!navigator.usb && !window.XC_NO_USB && !/[?&]nousb(=|&|$)/.test(location.search);
 const Mock = (function () {
   const CATS = {
     '收入': { '工單': { note: false, order: true }, '車款': { note: false, order: false },
