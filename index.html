@@ -386,7 +386,7 @@ async function loadDash(){
 setInterval(()=>{if(AUTH.on&&!document.hidden)loadDash();},3*60*1000);
 
 // ====== 店務筆記（Apps Script「旭馳 LINE 通知」：存試算表 → 定時用 LINE 傳給櫃台；預支、調撥按確認才送專用群組） ======
-const NOTE_API="https://script.google.com/macros/s/AKfycbyVjERGN67aKNq1EkQ1cAPdBIothQcNjQTJBAlL6-HPWO_Cc_h3jIFy1CRQ5ZcG-spR/exec";
+const NOTE_API="https://key.xuchi-moto.com/notes/";
 const N_CATS=['預支','調撥','員工自用','缺貨','叫貨','其他'];
 const N_LABEL={'預支':'員工預支','調撥':'調撥','員工自用':'員工自用','缺貨':'缺貨','叫貨':'幫客人叫貨','其他':'其他'};
 const N_DIRS=['規速→旭馳','旭馳→規速'];
