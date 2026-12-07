@@ -503,7 +503,7 @@ $('nSend').addEventListener('click',async()=>{
 setInterval(()=>{if(AUTH.on&&!document.hidden&&document.activeElement!==$('nText'))loadNotes();},2*60*1000);
 
 // ====== 廠商公告（每天整理廠商 LINE → vendor-news.json → 這裡按「發佈」才上官網 service.xuchi-moto.com/news；發佈由「旭馳最新資訊」處理） ======
-const WS_API="https://script.google.com/macros/s/AKfycbwdTz4DcFqcX9n-b8AlSZghw6jCG6NgjjH7PYlfXVHTIzUQrxt6yVziCPfnm9GiYbYwJg/exec";
+const WS_API="https://key.xuchi-moto.com/news/";
 const VN_URL=/(^|\.)xuchi-moto\.com$/.test(location.hostname)?'vendor-news.json':'https://desk.xuchi-moto.com/vendor-news.json';
 const VN={items:[],marks:{},updated:'',err:'',loaded:false};
 const nwEl=$('news');
