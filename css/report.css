@@ -1,0 +1,37 @@
+/* 店內報表：數字卡、圖表 */
+.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi b{white-space:nowrap}
+.fld{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;white-space:nowrap}
+.fld input{height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
+.chart{position:relative;padding:14px 18px 6px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--mute);font-size:12px;font-family:Inter,"Noto Sans TC",sans-serif}
+.chart .g{stroke:var(--grid);stroke-width:1}
+.chart .b1{fill:var(--c1)}
+.chart .l0{fill:none;stroke:var(--c0);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .hit{fill:transparent}
+.chart .hit:hover,.chart .hit:focus{fill:color-mix(in srgb,var(--ink) 6%,transparent);outline:0}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);border-radius:10px;padding:8px 12px;font-size:13px;white-space:nowrap;z-index:5;line-height:1.5}
+.lg{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{width:12px;height:12px;border-radius:3px;background:var(--c1)}
+.lg i.p{background:var(--c0)}.lg i.ln{height:3px;border-radius:2px;background:var(--c0)}
+.nums{padding:0 18px 14px;font-size:14px}
+.nums summary{cursor:pointer;color:var(--mute);padding:8px 0;width:max-content}
+.nums .scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.hint{color:var(--mute);font-size:13px;margin:0;padding:0 18px 16px}
+/* 業績分布：一列一個，上條本期、下條比較期 */
+.mix{padding:8px 18px 14px}
+.mx{display:grid;grid-template-columns:minmax(88px,150px) minmax(0,1fr) 104px 84px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mx:first-child{border-top:0}
+.mx .nm{font-weight:600;overflow-wrap:anywhere}
+.mx .bars{display:grid;gap:2px}
+.mx .bars i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--c1);min-width:2px}
+.mx .bars i.p{height:8px;background:var(--c0)}
+.mx .v{text-align:right;font-weight:600;white-space:nowrap}
+.mx .df{text-align:right;font-size:13px;white-space:nowrap;color:var(--mute)}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+@media(max-width:860px){.k3{grid-template-columns:repeat(2,minmax(0,1fr))}.k3 .kpi:first-child{grid-column:1/-1}}
+@media(max-width:600px){.mx{grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px}.mx .bars{grid-column:1/-1;grid-row:2}.kpi{padding:14px}.k3 .kpi b{font-size:24px}.chart{padding-inline:10px}}
+.hd .at{font-size:13px;color:var(--mute);white-space:nowrap}
+.kpi .d span{white-space:nowrap}
