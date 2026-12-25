@@ -20,7 +20,7 @@ export function drawMenu() {
   $('subs').innerHTML = !cat ? '' : cat.items.map(i => {
     if (i.report) { const on = i.report === MENU.view; return `<a class="sub${on ? ' on' : ''}" href="#/report/${esc(i.report)}"${on ? ' aria-current="page"' : ''}>${esc(i.name)}</a>`; }
     if (!okUrl(i.url)) return `<button class="sub off" type="button" data-nourl="${esc(i.name)}">${esc(i.name)}</button>`;
-    return `<a class="sub link" href="${esc(i.url)}" target="xc_${esc(i.id)}" rel="noopener" data-item="${esc(i.id)}">${esc(i.name)}${ic('ext')}</a>`;
+    return `<a class="sub link" href="${esc(i.url)}" target="xc_${esc(i.id)}" rel="noopener" data-item="${esc(i.id)}">${esc(i.name)}</a>`;
   }).join('');
   // 手機放不下時，把選到的那個捲到看得見的地方
   const box = $('subs'), on = box.querySelector('.on');

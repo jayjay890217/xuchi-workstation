@@ -6,7 +6,7 @@ const when = t => { const m = /^\d{4}\D(\d{1,2})\D(\d{1,2})\s+(\d{1,2}:\d{2})/.e
 
 export const title = '收銀機實況';
 export function draw(el, d, st, reload) {
-  el.innerHTML = head(title, `${stamp(d)}<span class="pill ${d.online ? 'ok' : 'bad'}">${d.online ? '錢箱已連線' : '錢箱沒有連線'}</span><button class="btn sm" type="button" id="re">重新整理</button>`) + `<section class="kpis k3">
+  el.innerHTML = head(title, `${stamp(d)}<button class="btn sm" type="button" id="re">重新整理</button>`) + `<section class="kpis k3">
     ${kpi('抽屜應有現金', money(d.expected), `上次關帳留下 ${money(d.opening)}`)}
     ${kpi('收入', money(d.income), '上次關帳之後')}
     ${kpi('支出', money(d.expense), '上次關帳之後')}</section>
